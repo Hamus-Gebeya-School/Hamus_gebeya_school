@@ -1,5 +1,6 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="am">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,182 +9,133 @@
 body{font-family:sans-serif;background:#eef2f7;margin:0;padding:8px}
 .box{background:#fff;padding:12px;border-radius:8px;margin-bottom:10px;box-shadow:0 1px 3px #ccc}
 input,select,textarea,button{width:100%;padding:9px;margin-top:5px;box-sizing:border-box;border-radius:5px;border:1px solid #ccc}
-button{background:#154360;color:#fff;border:none;font-weight:bold}
+button{background:#154360;color:#fff;border:none;font-weight:bold;cursor:pointer}
 .g{background:#27ae60}.o{background:#d35400}.r{background:#c0392b;width:auto;padding:4px 8px;float:right}.p{background:#8e44ad}
 .dl{display:inline-block;background:#2980b9;color:#fff;padding:6px 10px;border-radius:4px;text-decoration:none;margin:4px 0;font-size:13px}
-.nav{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}
+.nav{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px;padding-bottom:4px}
 .nav button{background:#2980b9;padding:8px;font-size:12px;white-space:nowrap}
+.nav button.active{background:#154360;border-bottom:3px solid #f39c12}
 table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
 th,td{border:1px solid #444;padding:4px;text-align:center}
 th{background:#154360;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .hdr{background:#f4f6f7;border:1px solid #888;padding:8px;margin-top:6px;font-size:12px}
+.sub-card{background:#f8f9f9;border:1px solid #d5dbdb;padding:6px;border-radius:5px;margin-top:6px}
+.fb-box{background:#eafaf1;border-left:4px solid #27ae60;padding:5px;margin-top:4px;font-size:12px}
 @media print{.no-p,.nav,button,input,select,textarea,hr,.dl{display:none!important}.box{box-shadow:none;padding:0}}
 </style>
 </head>
 <body>
-<div id="app"></div>
-<script>
+<div id="app"><div class="box" style="text-align:center">⏳ ከኦንላይን ዳታቤዝ ጋር በመገናኘት ላይ...</div></div>
+
+<script type="module">
+import { initializeApp } from "https://gstatic.com";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://gstatic.com";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDgDYMAMCv7Dl5jVOLqfMQdBnUyR-vH0A8",
+  authDomain: "https://firebaseapp.com",
+  projectId: "hamus-school-info",
+  storageBucket: "hamus-school-info.firebasestorage.app",
+  messagingSenderId: "867902704543",
+  appId: "1:867902704543:web:10041e8201b1c5b5fc0baa",
+  measurementId: "G-S56GWKWR48"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const docRef = doc(db, "hamus_school", "v1_data");
+
 const SUBS=['Amh','Eng','Math','Phys','Chem','Bio','Geo','Hist','Civ','ICT','HPE'];
 const DEF={
-p6:['1. SIP','2. TDP','3. Curriculum','4. Civics','5. ELMAP','6. ICT'],
-club:['Science & Tech','Civics & Ethics','Health & Env','Sport & Art'],
-comm:['Exam Committee','Discipline Committee','PTSA'],
-dept:['Natural Science','Social Science','Languages','Math & ICT'],
-cpd:['Annual CPD Plan','60hr Training Report'],
-not:['📢 Notice','📚 Lesson Plan','🗓️ Schedule']
+  p6:['1. SIP','2. TDP','3. Curriculum','4. Civics','5. ELMAP','6. ICT'],
+  club:['Science & Tech','Civics & Ethics','Health & Env','Sport & Art'],
+  comm:['Exam Committee','Discipline Committee','PTSA'],
+  dept:['Natural Science','Social Science','Languages','Math & ICT'],
+  cpd:['Annual CPD Plan','60hr Training Report'],
+  not:['📢 Notice','📚 Lesson Plan','🗓️ Schedule']
 };
-let d=JSON.parse(localStorage.getItem('hg_v14')||'null')||{
-u:[],f:[],r:[],g:[],ros:[],hr:[],c:DEF,
-rh:{yr:'2019 E.C.',cls:'Grade 10',sec:'A',hr:''},
-gh:{t:'',s:'Math',c:'Grade 10',sec:'A',fw:40,ass:[{n:'Quiz',w:10},{n:'Assign',w:20},{n:'Mid',w:30}]}
+
+let d={
+  u:[],f:[],r:[],g:[],ros:[],hr:[],c:DEF,
+  rh:{yr:'2019 E.C.',cls:'Grade 10',sec:'A',hr:''},
+  gh:{t:'',s:'Math',c:'Grade 10',sec:'A',fw:40,ass:[{n:'Quiz',w:10},{n:'Assign',w:20},{n:'Mid',w:30}]}
 };
-let cur=null,tab='ros',ct='club',editRosIdx=-1;
-function save(){localStorage.setItem('hg_v14',JSON.stringify(d));draw()}
-function draw(){
-let el=document.getElementById('app');
-if(!d.u.length){
-el.innerHTML='<div class="box"><h3>👑 ሐሙስ ገበያ 2ኛ ደረጃ ት/ቤት</h3><p>እንደ ዋና አድሚን የራስዎን መግቢያና የይለፍ ቃል ይመስርቱ፦</p><input id="an" placeholder="ሙሉ ስም"><input id="au" placeholder="መግቢያ ስም"><input id="ap" placeholder="የይለፍ ቃል"><button class="g" onclick="mkAdm()">አድሚን መስርት</button></div>';
-return;
-}
-if(!cur){
-el.innerHTML='<div class="box"><h3>🏫 ሐሙስ ገበያ ት/ቤት</h3><input id="lu" placeholder="መግቢያ ስም"><input id="lp" type="password" placeholder="የይለፍ ቃል"><button onclick="log()">ግባ</button><hr><input id="ru" placeholder="መግቢያ ስም"><input id="rc" placeholder="ኮድ"><input id="rp" placeholder="አዲስ የይለፍ ቃል"><button class="o" onclick="reg()">የይለፍ ቃል ፍጠር</button></div>';
-return;
-}
-let isA=cur.role==='Admin';
-let h='<div class="box no-p"><b>🏫 '+cur.n+' ('+cur.role+')</b><button class="r" onclick="cur=null;draw()">ውጣ</button></div>';
-h+='<div class="nav no-p"><button onclick="tab=\'ros\';draw()">📋 5. ሮስተር</button><button onclick="tab=\'grade\';draw()">📊 4. ውጤት</button><button onclick="tab=\'p6\';draw()">1. 6ቱ መርሃ-ግብር</button><button onclick="tab=\'club\';draw()">2. ክበባት</button><button onclick="tab=\'comm\';draw()">3. ኮሚቴ</button><button onclick="tab=\'dept\';draw()">6. ዲፓርትመንት</button><button onclick="tab=\'cpd\';draw()">7. ሲፒዲ</button><button onclick="tab=\'not\';draw()">8. ማስታወቂያ</button><button onclick="tab=\'hr\';draw()">9. መምህራን</button>';
-if(isA) h+='<button style="background:#d35400" onclick="tab=\'adm\';draw()">⚙️ አድሚን</button>';
-h+='</div>';
 
-if(tab==='ros'){
-let ed = editRosIdx >= 0 ? d.ros[editRosIdx] : null;
-h+='<div class="box"><div class="no-p"><h4>1. የሮስተር ራስጌ መረጃ</h4>';
-h+='<div style="display:flex;gap:4px"><input id="rhyr" value="'+d.rh.yr+'" placeholder="Year"><input id="rhcls" value="'+d.rh.cls+'" placeholder="Grade"><input id="rhsec" value="'+d.rh.sec+'" placeholder="Sec"></div>';
-h+='<input id="rhhr" value="'+d.rh.hr+'" placeholder="Homeroom Teacher"><button onclick="saveRH()">ራስጌ አስቀምጥ</button><hr>';
-h+='<h4>2. '+(ed ? 'የተማሪ ውጤት ማስተካከያ / 2nd Sem መሙያ' : 'የተማሪ ውጤት መመዝገቢያ')+'</h4>';
-h+='<input id="rname" value="'+(ed?ed.name:'')+'" placeholder="Student Full Name">';
-h+='<div style="display:flex;gap:4px"><select id="rsex"><option '+(ed&&ed.sex==='M'?'selected':'')+'>M</option><option '+(ed&&ed.sex==='F'?'selected':'')+'>F</option></select><input id="rage" type="number" value="'+(ed?ed.age:'')+'" placeholder="Age"></div>';
-h+='<small><b>1st Semester Marks (100%):</b></small><div class="grid">'+SUBS.map(s=>'<input id="s1_'+s+'" type="number" value="'+(ed&&ed.s1[s]!==''?ed.s1[s]:'')+'" placeholder="'+s+'">').join('')+'</div>';
-h+='<small><b>2nd Semester Marks (ባዶ ከተተወ 1ኛ ሴሚስተር ብቻ ይሰራል):</b></small><div class="grid">'+SUBS.map(s=>'<input id="s2_'+s+'" type="number" value="'+(ed&&ed.has2&&ed.s2[s]!==''?ed.s2[s]:'')+'" placeholder="'+s+'">').join('')+'</div>';
-h+='<button class="g" onclick="addRos()">'+(ed ? 'ለውጡን አስቀምጥ (Update)' : 'ወደ ሮስተር ጨምር')+'</button>';
-if(ed) h+='<button class="r" style="float:none;width:100%" onclick="editRosIdx=-1;draw()">ሰርዝ (Cancel)</button>';
-h+='<div style="display:flex;gap:4px"><button class="o" onclick="expRos()">⬇️ Excel</button><button class="p" onclick="window.print()">🖨️ Print/PDF</button></div></div>';
-h+='<div class="hdr"><b>HAMUS GEBEYA SECONDARY SCHOOL - ROSTER</b><br>Year: '+d.rh.yr+' | Class: '+d.rh.cls+'-'+d.rh.sec+' | Homeroom: '+(d.rh.hr||cur.n)+'</div>';
-h+='<div style="overflow-x:auto"><table><tr><th>No</th><th>Name</th><th>Sex</th><th>Age</th><th>Sem</th>'+SUBS.map(s=>'<th>'+s+'</th>').join('')+'<th>Tot</th><th>Avg</th><th>Rnk</th><th class="no-p">Edit</th></tr>'+rosRows()+'</table></div></div>';
-}
+let cur=JSON.parse(sessionStorage.getItem('hg_cur')||'null');
+let tab='ros',ct='club',editRosIdx=-1;
 
-if(tab==='grade'){
-let tw=d.gh.ass.reduce((a,b)=>a+Number(b.w),0)+Number(d.gh.fw);
-h+='<div class="box"><div class="no-p"><h4>1. የመምህሩ እና የአሳስመንት ክብደት ማስተካከያ</h4>';
-h+='<div style="display:flex;gap:4px"><input id="ght" value="'+(d.gh.t||cur.n)+'" placeholder="Teacher"><input id="ghs" value="'+d.gh.s+'" placeholder="Subject"></div>';
-h+='<div style="display:flex;gap:4px"><input id="ghc" value="'+d.gh.c+'" placeholder="Grade"><input id="ghsec" value="'+d.gh.sec+'" placeholder="Sec"></div>';
-d.gh.ass.forEach((a,i)=>{ h+='<div>'+a.n+' ('+a.w+'%) <button style="width:auto;padding:2px;background:red" onclick="d.gh.ass.splice('+i+',1);save()">X</button></div>'; });
-h+='<div style="display:flex;gap:4px"><input id="nan" placeholder="Assessment"><input id="naw" type="number" placeholder="Weight %"></div>';
-h+='<button onclick="addAss()">➕ አሳስመንት ጨምር</button>';
-h+='<input id="ghfw" type="number" value="'+d.gh.fw+'" placeholder="Final %"><small>Total Weight: <b>'+tw+'%</b></small>';
-h+='<button class="g" onclick="saveGH()">ቅንብር አስቀምጥ</button><hr><h4>2. የተማሪ ውጤት መመዝገቢያ</h4><input id="gn" placeholder="Student Full Name"><div class="grid">';
-d.gh.ass.forEach((a,i)=>{ h+='<input id="ga_'+i+'" type="number" placeholder="'+a.n+'('+a.w+')">'; });
-h+='<input id="gfin" type="number" placeholder="Final('+d.gh.fw+')"></div><button class="g" onclick="addG()">ውጤት ደምር</button>';
-h+='<div style="display:flex;gap:4px"><button class="o" onclick="expG()">⬇️ Excel</button><button class="p" onclick="window.print()">🖨️ Print/PDF</button></div></div>';
-h+='<div class="hdr"><b>HAMUS GEBEYA SECONDARY SCHOOL - MARK LIST</b><br>Teacher: '+(d.gh.t||cur.n)+' | Subject: '+d.gh.s+' | Class: '+d.gh.c+'-'+d.gh.sec+'</div>';
-h+='<div style="overflow-x:auto"><table><tr><th>No</th><th>Name</th>'+d.gh.ass.map(a=>'<th>'+a.n+'('+a.w+')</th>').join('')+'<th>Cont</th><th>Fin('+d.gh.fw+')</th><th>Tot</th><th>Grd</th><th>Rnk</th></tr>'+gRows()+'</table></div></div>';
-}
-if(d.c[tab]){
-h+='<div class="box no-p"><select id="sc">'+d.c[tab].map(x=>'<option>'+x+'</option>').join('')+'</select>';
-if(isA) h+='<input id="ft" placeholder="የፋይል ርዕስ"><input type="file" id="ff"><button class="g" onclick="upF()">ፋይል ጫን</button>';
-h+='<hr><input id="rpos" value="'+cur.role+'" placeholder="ሃላፊነት"><input id="rt" placeholder="የሪፖርት ርዕስ"><textarea id="rb" placeholder="ዝርዝር..."></textarea><button onclick="addR()">ሪፖርት ላክ</button><button class="p" onclick="window.print()">🖨️ Print/PDF</button></div>';
-d.f.filter(x=>x.tab===tab).forEach(x=>{
-h+='<div class="box no-p"><small>'+x.sc+'</small><h4>'+x.t+'</h4><a class="dl" href="'+x.fd+'" download="'+x.fn+'">⬇️ አውርድ</a><input type="file" onchange="subF('+x.id+',this)">';
-x.subs.forEach(s=>{ h+='<div>✅ '+s.who+': <a href="'+s.fd+'" download="'+s.fn+'">'+s.fn+'</a></div>'; });
-h+='</div>';
+onSnapshot(docRef, (snap) => {
+  if (snap.exists()) {
+    d = { ...d, ...snap.data() };
+    if(!d.c) d.c = DEF;
+  }
+  draw();
+}, (err) => {
+  alert("የኢንተርኔት ወይም የFirebase ግንኙነት ችግር፦ " + err.message);
 });
-d.r.filter(x=>x.tab===tab).forEach(x=>{
-h+='<div class="box"><small>'+x.sc+' | '+x.who+' ('+x.pos+')</small><h4>'+x.t+'</h4><p>'+x.b+'</p></div>';
-});
-}
 
-if(tab==='hr'){
-h+='<div class="box"><div class="no-p"><input id="hn" placeholder="ስም"><input id="he" placeholder="ደረጃ"><input id="hsub" placeholder="ትምህርት"><input id="hph" placeholder="ስልክ"><button class="g" onclick="addHR()">መዝግብ</button><button class="p" onclick="window.print()">🖨️ Print</button></div><table><tr><th>ስም</th><th>ደረጃ</th><th>ትምህርት</th><th>ስልክ</th></tr>'+d.hr.map(x=>'<tr><td>'+x.n+'</td><td>'+x.e+'</td><td>'+x.sub+'</td><td>'+x.ph+'</td></tr>').join('')+'</table></div>';
-}
+window.save = async function() {
+  try {
+    await setDoc(docRef, d);
+  } catch (e) {
+    alert("መረጃውን ማስቀመጥ አልተቻለም፦ " + e.message);
+  }
+};
 
-if(tab==='adm'&&isA){
-h+='<div class="box"><h4>ዘርፍ አስተካክል</h4><select onchange="ct=this.value;draw()"><option value="club" '+(ct==='club'?'selected':'')+'>ክበባት</option><option value="comm" '+(ct==='comm'?'selected':'')+'>ኮሚቴ</option><option value="p6" '+(ct==='p6'?'selected':'')+'>6ቱ መርሃ-ግብር</option><option value="dept" '+(ct==='dept'?'selected':'')+'>ዲፓርትመንት</option></select><input id="nc" placeholder="አዲስ ስም"><button class="g" onclick="addCat()">ጨምር</button>';
-d.c[ct].forEach((v,i)=>{ h+='<div>'+v+' <button style="width:auto;padding:2px" onclick="edCat('+i+')">✏️</button><button style="width:auto;padding:2px;background:red" onclick="dlCat('+i+')">X</button></div>'; });
-h+='</div><div class="box"><h4>ተጠቃሚ ጋብዝ</h4><input id="nn" placeholder="ስም"><input id="nu" placeholder="መግቢያ"><select id="nr"><option>መምህር</option><option>ሃላፊ</option></select><button class="g" onclick="inv()">ኮድ ፍጠር</button>';
-d.u.forEach(u=>{ h+='<div>'+u.n+' ('+u.u+') - '+(u.act?'✅':'ኮድ: '+u.code)+'</div>'; });
-h+='</div>';
-}
-el.innerHTML=h;
-}
+window.draw = function() {
+  let el=document.getElementById('app');
+  if(!d.u || !d.u.length){
+    el.innerHTML='<div class="box"><h3>👑 ሐሙስ ገበያ 2ኛ ደረጃ ት/ቤት</h3><p>እንደ <b>ብቸኛ ዋና አድሚን</b> የራስዎን መግቢያና የይለፍ ቃል ይመስርቱ (አንድ ጊዜ ብቻ ይሞላል)፦</p><input id="an" placeholder="ሙሉ ስም"><input id="au" placeholder="መግቢያ ስም"><input id="ap" type="password" placeholder="የይለፍ ቃል"><button class="g" onclick="mkAdm()">አድሚን መስርት</button></div>';
+    return;
+  }
+  if(!cur){
+    el.innerHTML='<div class="box"><h3>🏫 ሐሙስ ገበያ 2ኛ ደረጃ ት/ቤት</h3><p><b>መግቢያ (Login)</b></p><input id="lu" placeholder="መግቢያ ስም"><input id="lp" type="password" placeholder="የይለፍ ቃል"><button onclick="log()">ግባ</button><hr><p><small>በአድሚን የተጋበዙ ከሆነ ኮድዎን ተጠቅመው የይለፍ ቃል ይፍጠሩ፦</small></p><input id="ru" placeholder="መግቢያ ስም"><input id="rc" placeholder="ኮድ"><input id="rp" type="password" placeholder="አዲስ የይለፍ ቃል"><button class="o" onclick="reg()">የይለፍ ቃል ፍጠር</button></div>';
+    return;
+  }
+  let isA=cur.role==='Admin';
+  let h='<div class="box no-p"><b>🏫 '+cur.n+' ('+cur.role+')</b><button class="r" onclick="logout()">ውጣ</button></div>';
+  h+='<div class="nav no-p">';
+  h+='<button class="'+(tab==='ros'?'active':'')+'" onclick="tab=\'ros\';draw()">📋 5. ሮስተር</button>';
+  h+='<button class="'+(tab==='grade'?'active':'')+'" onclick="tab=\'grade\';draw()">📊 4. ውጤት</button>';
+  h+='<button class="'+(tab==='p6'?'active':'')+'" onclick="tab=\'p6\';draw()">1. 6ቱ መርሃ-ግብር</button>';
+  h+='<button class="'+(tab==='club'?'active':'')+'" onclick="tab=\'club\';draw()">2. ክበባት</button>';
+  h+='<button class="'+(tab==='comm'?'active':'')+'" onclick="tab=\'comm\';draw()">3. ኮሚቴ</button>';
+  h+='<button class="'+(tab==='dept'?'active':'')+'" onclick="tab=\'dept\';draw()">6. ዲፓርትመንት</button>';
+  h+='<button class="'+(tab==='cpd'?'active':'')+'" onclick="tab=\'cpd\';draw()">7. ሲፒዲ</button>';
+  h+='<button class="'+(tab==='not'?'active':'')+'" onclick="tab=\'not\';draw()">8. ማስታወቂያ</button>';
+  h+='<button class="'+(tab==='hr'?'active':'')+'" onclick="tab=\'hr\';draw()">9. መምህራን</button>';
+  if(isA) h+='<button class="'+(tab==='adm'?'active':'')+'" style="background:#d35400" onclick="tab=\'adm\';draw()">⚙️ አድሚን</button>';
+  h+='</div>';
 
-function addRos(){
-if(!rname.value.trim()) return alert('የተማሪ ስም ያስገቡ!');
-let s1={}, s2={}, t1=0, t2=0, has2=false;
-SUBS.forEach(s=>{
-let raw1 = document.getElementById('s1_'+s).value;
-let raw2 = document.getElementById('s2_'+s).value;
-let v1 = raw1!=='' ? +raw1 : 0;
-let v2 = raw2!=='' ? +raw2 : 0;
-if(raw2 !== '') has2 = true;
-s1[s]=v1; s2[s]=v2; t1+=v1; t2+=v2;
-});
-let avg1 = +(t1/SUBS.length).toFixed(1);
-let avg2 = has2 ? +(t2/SUBS.length).toFixed(1) : null;
-let finalAvg = has2 ? +((t1+t2)/(2*SUBS.length)).toFixed(1) : avg1;
-let obj = {name:rname.value.trim(), sex:rsex.value, age:rage.value, s1, s2, t1, t2, avg1, avg2, has2, finalAvg};
-if(editRosIdx >= 0){ d.ros[editRosIdx] = obj; editRosIdx = -1; } else { d.ros.push(obj); }
-save();
-}
+  if(tab==='ros'){
+    let ed = editRosIdx >= 0 ? d.ros[editRosIdx] : null;
+    h+='<div class="box"><div class="no-p"><h4>1. የሮስተር ራስጌ መረጃ</h4>';
+    h+='<div style="display:flex;gap:4px"><input id="rhyr" value="'+d.rh.yr+'" placeholder="Year"><input id="rhcls" value="'+d.rh.cls+'" placeholder="Grade"><input id="rhsec" value="'+d.rh.sec+'" placeholder="Sec"></div>';
+    h+='<input id="rhhr" value="'+d.rh.hr+'" placeholder="Homeroom Teacher"><button onclick="saveRH()">ራስጌ አስቀምጥ</button><hr>';
+    h+='<h4>2. '+(ed ? 'የተማሪ ውጤት ማስተካከያ / 2nd Sem መሙያ' : 'የተማሪ ውጤት መመዝገቢያ')+'</h4>';
+    h+='<input id="rname" value="'+(ed?ed.name:'')+'" placeholder="Student Full Name">';
+    h+='<div style="display:flex;gap:4px"><select id="rsex"><option '+(ed&&ed.sex==='M'?'selected':'')+'>M</option><option '+(ed&&ed.sex==='F'?'selected':'')+'>F</option></select><input id="rage" type="number" value="'+(ed?ed.age:'')+'" placeholder="Age"></div>';
+    h+='<small><b>1st Semester Marks (100%):</b></small><div class="grid">'+SUBS.map(s=>'<input id="s1_'+s+'" type="number" value="'+(ed&&ed.s1[s]!==''?ed.s1[s]:'')+'" placeholder="'+s+'">').join('')+'</div>';
+    h+='<small><b>2nd Semester Marks (ባዶ ከተተወ 1ኛ ሴሚስተር ብቻ ይሰራል):</b></small><div class="grid">'+SUBS.map(s=>'<input id="s2_'+s+'" type="number" value="'+(ed&&ed.has2&&ed.s2[s]!==''?ed.s2[s]:'')+'" placeholder="'+s+'">').join('')+'</div>';
+    h+='<button class="g" onclick="addRos()">'+(ed ? 'ለውጡን አስቀምጥ (Update)' : 'ወደ ሮስተር ጨምር')+'</button>';
+    if(ed) h+='<button class="r" style="float:none;width:100%" onclick="editRosIdx=-1;draw()">ሰርዝ (Cancel)</button>';
+    h+='<div style="display:flex;gap:4px"><button class="o" onclick="expRos()">⬇️ Excel</button><button class="p" onclick="window.print()">🖨️ Print/PDF</button></div></div>';
+    h+='<div class="hdr"><b>HAMUS GEBEYA SECONDARY SCHOOL - ROSTER</b><br>Year: '+d.rh.yr+' | Class: '+d.rh.cls+'-'+d.rh.sec+' | Homeroom: '+(d.rh.hr||cur.n)+'</div>';
+    h+='<div style="overflow-x:auto"><table><tr><th>No</th><th>Name</th><th>Sex</th><th>Age</th><th>Sem</th>'+SUBS.map(s=>'<th>'+s+'</th>').join('')+'<th>Tot</th><th>Avg</th><th>Rnk</th><th class="no-p">Edit</th></tr>'+rosRows()+'</table></div></div>';
+  }
 
-function rosRows(){
-let list = d.ros.map((item, origIdx) => ({...item, origIdx}));
-list.sort((a,b) => b.finalAvg - a.finalAvg);
-return list.map((st, i) => {
-let r = i + 1;
-let row1 = '<tr><td rowspan="3">'+r+'</td><td rowspan="3">'+st.name+'</td><td rowspan="3">'+st.sex+'</td><td rowspan="3">'+st.age+'</td><td>1st</td>'+SUBS.map(s=>'<td>'+st.s1[s]+'</td>').join('')+'<td>'+st.t1+'</td><td>'+st.avg1+'</td><td rowspan="3"><b>'+r+'</b></td><td rowspan="3" class="no-p"><button style="width:auto;padding:3px 6px" onclick="editRosIdx='+st.origIdx+';draw()">✏️</button></td></tr>';
-let row2 = st.has2
-  ? '<tr><td>2nd</td>'+SUBS.map(s=>'<td>'+st.s2[s]+'</td>').join('')+'<td>'+st.t2+'</td><td>'+st.avg2+'</td></tr>'
-  : '<tr><td>2nd</td>'+SUBS.map(()=>'<td>-</td>').join('')+'<td>-</td><td>-</td></tr>';
-let row3 = st.has2
-  ? '<tr style="background:#e8f8f5"><td>Avg</td>'+SUBS.map(s=>'<td>'+((st.s1[s]+st.s2[s])/2).toFixed(1)+'</td>').join('')+'<td>'+((st.t1+st.t2)/2).toFixed(1)+'</td><td><b>'+st.finalAvg+'</b></td></tr>'
-  : '<tr style="background:#f9f9f9"><td>Avg</td>'+SUBS.map(()=>'<td>-</td>').join('')+'<td>-</td><td>-</td></tr>';
-return row1 + row2 + row3;
-}).join('');
-}
-
-function expRos(){
-let csv='No,Name,Sex,Age,Sem,'+SUBS.join(',')+',Tot,Avg,Rnk\n';
-[...d.ros].sort((a,b)=>b.finalAvg-a.finalAvg).forEach((st,i)=>{
-let r=i+1;
-csv+=r+',"'+st.name+'",'+st.sex+','+st.age+',1st,'+SUBS.map(s=>st.s1[s]).join(',')+','+st.t1+','+st.avg1+','+r+'\n';
-if(st.has2){
-csv+=',,,,2nd,'+SUBS.map(s=>st.s2[s]).join(',')+','+st.t2+','+st.avg2+',\n';
-csv+=',,,,Avg,'+SUBS.map(s=>((st.s1[s]+st.s2[s])/2).toFixed(1)).join(',')+','+((st.t1+st.t2)/2).toFixed(1)+','+st.finalAvg+',\n';
-}
-});
-dl('Roster.csv',csv);
-}
-
-function addAss(){if(nan.value&&naw.value){d.gh.ass.push({n:nan.value,w:+naw.value});save()}}
-function saveGH(){d.gh.t=ght.value;d.gh.s=ghs.value;d.gh.c=ghc.value;d.gh.sec=ghsec.value;d.gh.fw=+ghfw.value;save();alert('ተቀምጧል!')}
-function saveRH(){d.rh={yr:rhyr.value,cls:rhcls.value,sec:rhsec.value,hr:rhhr.value};save();alert('ተቀምጧል!')}
-function addCat(){if(nc.value){d.c[ct].push(nc.value);save()}}
-function edCat(i){let n=prompt('',d.c[ct][i]);if(n){d.c[ct][i]=n;save()}}
-function dlCat(i){d.c[ct].splice(i,1);save()}
-function addG(){if(!gn.value)return;let sc=[],totC=0;d.gh.ass.forEach((a,i)=>{let v=+document.getElementById('ga_'+i).value||0;sc.push(v);totC+=v});let fin=+gfin.value||0,tot=totC+fin;d.g.push({n:gn.value,sc,ct:totC,fin,tot,grd:tot>=90?'A':tot>=80?'B':tot>=65?'C':tot>=50?'D':'F'});save()}
-function gRows(){return[...d.g].sort((a,b)=>b.tot-a.tot).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+x.n+'</td>'+x.sc.map(s=>'<td>'+s+'</td>').join('')+'<td>'+x.ct+'</td><td>'+x.fin+'</td><td><b>'+x.tot+'</b></td><td>'+x.grd+'</td><td>'+(i+1)+'</td></tr>').join('')}
-function expG(){let csv='No,Name,'+d.gh.ass.map(a=>a.n).join(',')+',Cont,Fin,Tot,Grd,Rnk\n';[...d.g].sort((a,b)=>b.tot-a.tot).forEach((x,i)=>csv+=(i+1)+',"'+x.n+'",'+x.sc.join(',')+','+x.ct+','+x.fin+','+x.tot+','+x.grd+','+(i+1)+'\n');dl('Marks.csv',csv)}
-function dl(n,c){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\uFEFF"+c],{type:'text/csv'}));a.download=n;a.click()}
-function mkAdm(){if(an.value&&au.value&&ap.value){cur={n:an.value,u:au.value.trim(),p:ap.value.trim(),role:'Admin',act:true};d.u=[cur];save()}}
-function log(){let u=d.u.find(x=>x.u===lu.value.trim()&&x.p===lp.value.trim()&&x.act);if(u){cur=u;draw()}else alert('ተሳስቷል')}
-function reg(){let u=d.u.find(x=>x.u===ru.value.trim()&&x.code===rc.value.trim()&&!x.act);if(u&&rp.value){u.p=rp.value.trim();u.act=true;cur=u;save()}else alert('ተሳስቷል')}
-function inv(){if(nn.value&&nu.value){let c=Math.floor(1000+Math.random()*9000)+'';d.u.push({n:nn.value,u:nu.value.trim(),code:c,role:nr.value,act:false});save();alert('ኮድ: '+c)}}
-function upF(){let f=ff.files[0];if(ft.value&&f){let r=new FileReader();r.onload=e=>{d.f.unshift({id:Date.now(),tab,sc:sc.value,t:ft.value,fn:f.name,fd:e.target.result,subs:[]});save()};r.readAsDataURL(f)}}
-function subF(id,inp){let f=inp.files[0];if(f){let r=new FileReader();r.onload=e=>{d.f.find(x=>x.id===id).subs.unshift({who:cur.n,fn:f.name,fd:e.target.result});save()};r.readAsDataURL(f)}}
-function addR(){if(rt.value&&rb.value){d.r.unshift({tab,sc:sc.value,who:cur.n,pos:rpos.value,t:rt.value,b:rb.value});save()}}
-function addHR(){d.hr.unshift({n:hn.value,e:he.value,sub:hsub.value,ph:hph.value});save()}
-draw();
-</script>
-</body>
-</html>
+  if(tab==='grade'){
+    let tw=d.gh.ass.reduce((a,b)=>a+Number(b.w),0)+Number(d.gh.fw);
+    h+='<div class="box"><div class="no-p"><h4>1. የመምህሩ እና የአሳስመንት ክብደት ማስተካከያ</h4>';
+    h+='<div style="display:flex;gap:4px"><input id="ght" value="'+(d.gh.t||cur.n)+'" placeholder="Teacher"><input id="ghs" value="'+d.gh.s+'" placeholder="Subject"></div>';
+    h+='<div style="display:flex;gap:4px"><input id="ghc" value="'+d.gh.c+'" placeholder="Grade"><input id="ghsec" value="'+d.gh.sec+'" placeholder="Sec"></div>';
+    d.gh.ass.forEach((a,i)=>{ h+='<div>'+a.n+' ('+a.w+'%) <button style="width:auto;padding:2px;background:red" onclick="d.gh.ass.splice('+i+',1);save()">X</button></div>'; });
+    h+='<div style="display:flex;gap:4px"><input id="nan" placeholder="Assessment"><input id="naw" type="number" placeholder="Weight %"></div>';
+    h+='<button onclick="addAss()">➕ አሳስመንት ጨምር</button>';
+    h+='<input id="ghfw" type="number" value="'+d.gh.fw+'" placeholder="Final %"><small>Total Weight: <b>'+tw+'%</b></small>';
+    h+='<button class="g" onclick="saveGH()">ቅንብር አስቀምጥ</button><hr><h4>2. የተማሪ ውጤት መመዝገቢያ</h4><input id="gn" placeholder="Student Full Name"><div class="grid">';
+    d.gh.ass.forEach((a,i)=>{ h+='<input id="ga_'+i+'" type="number" placeholder="'+a.n+'('+a.w+')">'; });
+    h+='<input id="gfin" type="number" placeholder="Final('+d.gh.fw+')"></div><button class="g" onclick="addG()">ውጤት ደምር</button>';
+    h+='<div style="display:flex;gap:4px"><button class="o" onclick="expG()">⬇️ Excel</button><button class="p" onclick="window.print()">🖨️ Print/PDF</button></div></div>';
+    h+='<div class="hdr"><b>HAMUS GEBEYA SECONDARY SCHOOL - MARK LIST</b><br>Teacher: '+(d.gh.t||cur.n)+' | Subject: '+d.gh.s+' | Class: '+d.gh.c+'-'+d.gh.sec+'</div>';
