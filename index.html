@@ -239,5 +239,109 @@ window.addAss = async function(){let nan=document.getElementById('nan'),naw=docu
 window.saveGH = async function(){d.gh.t=document.getElementById('ght').value;d.gh.s=document.getElementById('ghs').value;d.gh.c=document.getElementById('ghc').value;d.gh.sec=document.getElementById('ghsec').value;d.gh.fw=+document.getElementById('ghfw').value;await save();alert('ተቀምጧል!')};
 window.saveRH = async function(){d.rh={yr:document.getElementById('rhyr').value,cls:document.getElementById('rhcls').value,sec:document.getElementById('rhsec').value,hr:document.getElementById('rhhr').value};await save();alert('ተቀምጧል!')};
 window.addCat = async function(){let nc=document.getElementById('nc');if(nc.value){d.c[ct].push(nc.value);await save()}};
+window.edCat = async function(i){let n=prompt('',d.c[ct][i]);if(n){d.c[ct][i]=n;await save()}};
+window.dlCat = async function(i){d.c[ct].splice(i,1);await save()};
+window.addG = async function(){let gn=document.getElementById('gn'),gfin=document.getElementById('gfin');if(!gn.value)return;let sc=[],totC=0;d.gh.ass.forEach((a,i)=>{let v=+document.getElementById('ga_'+i).value||0;sc.push(v);totC+=v});let fin=+gfin.value||0,tot=totC+fin;d.g.push({n:gn.value,sc,ct:totC,fin,tot,grd:tot>=90?'A':tot>=80?'B':tot>=65?'C':tot>=50?'D':'F'});await save()};
+function gRows(){return[...d.g].sort((a,b)=>b.tot-a.tot).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+x.n+'</td>'+x.sc.map(s=>'<td>'+s+'</td>').join('')+'<td>'+x.ct+'</td><td>'+x.fin+'</td><td><b>'+x.tot+'</b></td><td>'+x.grd+'</td><td>'+(i+1)+'</td></tr>').join('')}
+window.expG = function(){let csv='No,Name,'+d.gh.ass.map(a=>a.n).join(',')+',Cont,Fin,Tot,Grd,Rnk\n';[...d.g].sort((a,b)=>b.tot-a.tot).forEach((x,i)=>csv+=(i+1)+',"'+x.n+'",'+x.sc.join(',')+','+x.ct+','+x.fin+','+x.tot+','+x.grd+','+(i+1)+'\n');dl('Marks.csv',csv)};
+function dl(n,c){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\uFEFF"+c],{type:'text/csv'}));a.download=n;a.click()}
+
+window.mkAdm = async function(){
+  let an=document.getElementById('an'),au=document.getElementById('au'),ap=document.getElementById('ap');
+  if(an.value&&au.value&&ap.value){
+    cur={n:an.value.trim(),u:au.value.trim(),p:ap.value.trim(),role:'Admin',act:true};
+    d.u=[cur];
+    sessionStorage.setItem('hg_cur',JSON.stringify(cur));
+    await save();
+  }
+};
+window.log = function(){
+  let lu=document.getElementById('lu'),lp=document.getElementById('lp');
+  let u=d.u.find(x=>x.u===lu.value.trim()&&x.p===lp.value.trim()&&x.act);
+  if(u){cur=u;sessionStorage.setItem('hg_cur',JSON.stringify(cur));draw()}else alert('የተሳሳተ መግቢያ ወይም የይለፍ ቃል!');
+};
+window.reg = async function(){
+  let ru=document.getElementById('ru'),rc=document.getElementById('rc'),rp=document.getElementById('rp');
+  let u=d.u.find(x=>x.u===ru.value.trim()&&x.code===rc.value.trim()&&!x.act);
+  if(u&&rp.value){
+    u.p=rp.value.trim();u.act=true;cur=u;
+    sessionStorage.setItem('hg_cur',JSON.stringify(cur));
+    await save();
+  }else alert('የተሳሳተ መግቢያ ስም ወይም ኮድ!');
+};
+window.logout = function(){cur=null;sessionStorage.removeItem('hg_cur');draw()};
+window.inv = async function(){
+  let nn=document.getElementById('nn'),nu=document.getElementById('nu'),nr=document.getElementById('nr');
+  if(nn.value&&nu.value){
+    if(d.u.some(x=>x.u===nu.value.trim())) return alert('ይህ መግቢያ ስም ቀድሞ ተይዟል!');
+    let c=Math.floor(1000+Math.random()*9000)+'';
+    d.u.push({n:nn.value.trim(),u:nu.value.trim(),code:c,role:nr.value,act:false});
+    await save();
+    alert('ተጠቃሚው ተመዝግቧል! ኮድ: '+c);
+  }
+};
+window.delU = async function(i){ if(confirm('ተጠቃሚው ይጥፋ?')){ d.u.splice(i,1); await save(); } };
+
+window.upF = function(){
+  let ft=document.getElementById('ft'),ff=document.getElementById('ff'),sc=document.getElementById('sc');
+  let f=ff.files[0];
+  if(!ft.value || !f) return alert('ርዕስ እና ፋይል ይምረጡ!');
+  if(f.size > 700000) return alert('ፋይሉ ከ 700KB በላይ ነው! እባክዎ አነስ ያለ ፋይል ይምረጡ።');
+  let r=new FileReader();
+  r.onload=async e=>{
+    d.f.unshift({id:Date.now(),tab,sc:sc.value,t:ft.value,fn:f.name,fd:e.target.result,subs:[]});
+    await save();
+    alert('ፎርማቱ ተጭኗል!');
+  };
+  r.readAsDataURL(f);
+};
+
+window.subF = function(id,inp){
+  let f=inp.files[0];
+  if(!f) return;
+  if(f.size > 700000) return alert('ፋይሉ ከ 700KB በላይ ነው! እባክዎ አነስ ያለ ፋይል ይምረጡ።');
+  let r=new FileReader();
+  r.onload=async e=>{
+    d.f.find(x=>x.id===id).subs.unshift({who:cur.n,u:cur.u,fn:f.name,fd:e.target.result,fb:''});
+    await save();
+    alert('ፋይልዎ በተሳካ ሁኔታ ተልኳል!');
+  };
+  r.readAsDataURL(f);
+};
+
+window.delFmt = async function(id){ if(confirm('ፎርማቱ ይጥፋ?')){ d.f = d.f.filter(x=>x.id!==id); await save(); } };
+window.saveFb = async function(id, idx){
+  let inp = document.getElementById('fb_'+id+'_'+idx);
+  let item = d.f.find(x=>x.id===id);
+  if(item && item.subs[idx]){
+    item.subs[idx].fb = inp.value;
+    await save();
+    alert('ግብረ-መልስ ተልኳል!');
+  }
+};
+window.saveRFb = async function(idx){
+  let inp = document.getElementById('rfb_'+idx);
+  if(d.r[idx]){
+    d.r[idx].fb = inp.value;
+    await save();
+    alert('ግብረ-መልስ ተልኳል!');
+  }
+};
+
+window.addR = async function(){
+  let rt=document.getElementById('rt'),rb=document.getElementById('rb'),sc=document.getElementById('sc'),rpos=document.getElementById('rpos');
+  if(rt.value&&rb.value){
+    d.r.unshift({tab,sc:sc.value,who:cur.n,u:cur.u,pos:rpos.value,t:rt.value,b:rb.value,fb:''});
+    await save();
+    alert('ሪፖርቱ ተልኳል!');
+  }
+};
+window.addHR = async function(){
+  let hn=document.getElementById('hn'),he=document.getElementById('he'),hsub=document.getElementById('hsub'),hph=document.getElementById('hph');
+  if(hn.value){ d.hr.unshift({n:hn.value,e:he.value,sub:hsub.value,ph:hph.value}); await save(); }
+};
+</script>
+</body>
+</html>
 
  
