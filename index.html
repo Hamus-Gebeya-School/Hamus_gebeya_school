@@ -71,12 +71,7 @@ h+='<div class="box no-p"><select id="sc">'+d.c[tab].map(x=>'<option>'+x+'</opti
 if(isA)h+='<hr><h4>📤 ፎርማት መጫኛ (እስከ 700KB)</h4><input id="ft" placeholder="የፎርማቱ ርዕስ"><input type="file" id="ff"><button class="g" onclick="upF()">ፎርማት ጫን</button>';
 h+='<hr><h4>📝 ሪፖርት መላኪያ</h4><input id="rpos" value="'+cur.role+'" placeholder="ሃላፊነት"><input id="rt" placeholder="ርዕስ"><textarea id="rb" placeholder="ዝርዝር..."></textarea><button onclick="addR()">ሪፖርት ላክ</button><button class="p" onclick="window.print()">🖨️ Print</button></div>';
 d.f.filter(x=>x.tab===tab).forEach(x=>{
-let vSubs=isA?x.subs:x.subs.filter(s=>s.u===cur.u);
-h+='<div class="box no-p"><small>'+x.sc+'</small>'+(isA?'<button class="r" onclick="delFmt('+x.id+')">አጥፋ</button>':'')+'<h4>📄 '+x.t+'</h4><a class="dl" href="'+x.fd+'" download="'+x.fn+'">⬇️ አውርድ ('+x.fn+')</a><div><small>ተሞልቶ የተሰራውን ፋይል ይጫኑ፦</small><input type="file" onchange="subF('+x.id+',this)"></div>';
-vSubs.forEach(s=>{let ri=x.subs.indexOf(s);h+='<div class="sub-card">✅ <b>'+s.who+'</b>: <a href="'+s.fd+'" download="'+s.fn+'">'+s.fn+'</a>'+(s.fb?'<div class="fb-box">💬 '+s.fb+'</div>':'')+(isA?'<div style="display:flex;gap:4px"><input id="fb_'+x.id+'_'+ri+'" value="'+(s.fb||'')+'" placeholder="ግብረ-መልስ..."><button style="width:auto" onclick="saveFb('+x.id+','+ri+')">ላክ</button></div>':'')+'</div>';});
-h+='</div>';
-});
-d.r.filter(x=>x.tab===tab&&(isA||x.u===cur.u)).forEach(x=>{
+let vSubs=isA?x.subs:x.subs.filter(s=>s.u===cur.u);d.r.filter(x=>x.tab===tab&&(isA||x.u===cur.u)).forEach(x=>{
 let ri=d.r.indexOf(x);
 h+='<div class="box"><small>'+x.sc+' | '+x.who+' ('+x.pos+')</small><h4>'+x.t+'</h4><p>'+x.b+'</p>'+(x.fb?'<div class="fb-box">💬 '+x.fb+'</div>':'')+(isA?'<div class="no-p" style="display:flex;gap:4px"><input id="rfb_'+ri+'" value="'+(x.fb||'')+'" placeholder="ግብረ-መልስ..."><button style="width:auto" onclick="saveRFb('+ri+')">ላክ</button></div>':'')+'</div>';
 });
@@ -122,3 +117,4 @@ window.addHR=async()=>{let hn=document.getElementById('hn');if(hn.value){d.hr.un
 </script>
 </body>
 </html>
+
