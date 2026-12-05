@@ -97,3 +97,28 @@ function rosRows(){let list=d.ros.map((item,origIdx)=>({...item,origIdx})).sort(
 window.delRos=async(i)=>{if(confirm('ይጥፋ?')){d.ros.splice(i,1);await save();}};
 window.expRos=()=>{let csv='No,Name,Sex,Age,Sem,'+SUBS.join(',')+',Tot,Avg,Rnk\n';[...d.ros].sort((a,b)=>b.finalAvg-a.finalAvg).forEach((st,i)=>{let r=i+1;csv+=r+',"'+st.name+'",'+st.sex+','+st.age+',1st,'+SUBS.map(s=>st.s1[s]).join(',')+','+st.t1+','+st.avg1+','+r+'\n';if(st.has2){csv+=',,,,2nd,'+SUBS.map(s=>st.s2[s]).join(',')+','+st.t2+','+st.avg2+',\n';csv+=',,,,Avg,'+SUBS.map(s=>((st.s1[s]+st.s2[s])/2).toFixed(1)).join(',')+','+((st.t1+st.t2)/2).toFixed(1)+','+st.finalAvg+',\n';}});dl('Roster.csv',csv);};
 window.addAss=async()=>{let nan=document.getElementById('nan'),naw=document.getElementById('naw');if(nan.value&&naw.value){d.gh.ass.push({n:nan.value,w:+naw.value});await save();}};
+window.saveGH=async()=>{d.gh.t=document.getElementById('ght').value;d.gh.s=document.getElementById('ghs').value;d.gh.c=document.getElementById('ghc').value;d.gh.sec=document.getElementById('ghsec').value;d.gh.fw=+document.getElementById('ghfw').value;await save();alert('ተቀምጧል!');};
+window.saveRH=async()=>{d.rh={yr:document.getElementById('rhyr').value,cls:document.getElementById('rhcls').value,sec:document.getElementById('rhsec').value,hr:document.getElementById('rhhr').value};await save();alert('ተቀምጧል!');};
+window.addCat=async()=>{let nc=document.getElementById('nc');if(nc.value){d.c[ct].push(nc.value);await save();}};
+window.edCat=async(i)=>{let n=prompt('',d.c[ct][i]);if(n){d.c[ct][i]=n;await save();}};
+window.dlCat=async(i)=>{d.c[ct].splice(i,1);await save();};
+window.addG=async()=>{let gn=document.getElementById('gn');if(!gn.value)return;let sc=[],totC=0;d.gh.ass.forEach((a,i)=>{let v=+document.getElementById('ga_'+i).value||0;sc.push(v);totC+=v;});let fin=+document.getElementById('gfin').value||0,tot=totC+fin;d.g.push({n:gn.value,sc,ct:totC,fin,tot,grd:tot>=90?'A':tot>=80?'B':tot>=65?'C':tot>=50?'D':'F'});await save();};
+function gRows(){return[...d.g].sort((a,b)=>b.tot-a.tot).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+x.n+'</td>'+x.sc.map(s=>'<td>'+s+'</td>').join('')+'<td>'+x.ct+'</td><td>'+x.fin+'</td><td><b>'+x.tot+'</b></td><td>'+x.grd+'</td><td>'+(i+1)+'</td></tr>').join('');}
+window.expG=()=>{let csv='No,Name,'+d.gh.ass.map(a=>a.n).join(',')+',Cont,Fin,Tot,Grd,Rnk\n';[...d.g].sort((a,b)=>b.tot-a.tot).forEach((x,i)=>csv+=(i+1)+',"'+x.n+'",'+x.sc.join(',')+','+x.ct+','+x.fin+','+x.tot+','+x.grd+','+(i+1)+'\n');dl('Marks.csv',csv);};
+function dl(n,c){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\uFEFF"+c],{type:'text/csv'}));a.download=n;a.click();}
+window.mkAdm=async()=>{let an=document.getElementById('an'),au=document.getElementById('au'),ap=document.getElementById('ap');if(an.value&&au.value&&ap.value){cur={n:an.value.trim(),u:au.value.trim(),p:ap.value.trim(),role:'Admin',act:true};d.u=[cur];sessionStorage.setItem('hg_cur',JSON.stringify(cur));await save();}};
+window.log=()=>{let lu=document.getElementById('lu'),lp=document.getElementById('lp'),u=d.u.find(x=>x.u===lu.value.trim()&&x.p===lp.value.trim()&&x.act);if(u){cur=u;sessionStorage.setItem('hg_cur',JSON.stringify(cur));draw();}else alert('ተሳስቷል!');};
+window.reg=async()=>{let ru=document.getElementById('ru'),rc=document.getElementById('rc'),rp=document.getElementById('rp'),u=d.u.find(x=>x.u===ru.value.trim()&&x.code===rc.value.trim()&&!x.act);if(u&&rp.value){u.p=rp.value.trim();u.act=true;cur=u;sessionStorage.setItem('hg_cur',JSON.stringify(cur));await save();}else alert('ተሳስቷል!');};
+window.logout=()=>{cur=null;sessionStorage.removeItem('hg_cur');draw();};
+window.inv=async()=>{let nn=document.getElementById('nn'),nu=document.getElementById('nu');if(nn.value&&nu.value){if(d.u.some(x=>x.u===nu.value.trim()))return alert('ተይዟል!');let c=Math.floor(1000+Math.random()*9000)+'';d.u.push({n:nn.value.trim(),u:nu.value.trim(),code:c,role:document.getElementById('nr').value,act:false});await save();alert('ኮድ: '+c);}};
+window.delU=async(i)=>{if(confirm('ይጥፋ?')){d.u.splice(i,1);await save();}};
+window.upF=()=>{let ft=document.getElementById('ft'),f=document.getElementById('ff').files[0];if(!ft.value||!f)return alert('ርዕስ እና ፋይል ይምረጡ!');if(f.size>700000)return alert('ከ 700KB በላይ ነው!');let r=new FileReader();r.onload=async e=>{d.f.unshift({id:Date.now(),tab,sc:document.getElementById('sc').value,t:ft.value,fn:f.name,fd:e.target.result,subs:[]});await save();alert('ተጭኗል!');};r.readAsDataURL(f);};
+window.subF=(id,inp)=>{let f=inp.files[0];if(!f)return;if(f.size>700000)return alert('ከ 700KB በላይ ነው!');let r=new FileReader();r.onload=async e=>{d.f.find(x=>x.id===id).subs.unshift({who:cur.n,u:cur.u,fn:f.name,fd:e.target.result,fb:''});await save();alert('ተልኳል!');};r.readAsDataURL(f);};
+window.delFmt=async(id)=>{if(confirm('ይጥፋ?')){d.f=d.f.filter(x=>x.id!==id);await save();}};
+window.saveFb=async(id,idx)=>{let item=d.f.find(x=>x.id===id);if(item&&item.subs[idx]){item.subs[idx].fb=document.getElementById('fb_'+id+'_'+idx).value;await save();alert('ተልኳል!');}};
+window.saveRFb=async(idx)=>{if(d.r[idx]){d.r[idx].fb=document.getElementById('rfb_'+idx).value;await save();alert('ተልኳል!');}};
+window.addR=async()=>{let rt=document.getElementById('rt'),rb=document.getElementById('rb');if(rt.value&&rb.value){d.r.unshift({tab,sc:document.getElementById('sc').value,who:cur.n,u:cur.u,pos:document.getElementById('rpos').value,t:rt.value,b:rb.value,fb:''});await save();alert('ተልኳል!');}};
+window.addHR=async()=>{let hn=document.getElementById('hn');if(hn.value){d.hr.unshift({n:hn.value,e:document.getElementById('he').value,sub:document.getElementById('hsub').value,ph:document.getElementById('hph').value});await save();}};
+</script>
+</body>
+</html>
