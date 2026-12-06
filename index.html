@@ -44,7 +44,7 @@ const docRef = doc(db, "hamus_school", "v1_data");
 const SUBS=['Amh','Eng','Math','Phys','Chem','Bio','Geo','Hist','Civ','ICT','HPE'];
 const DEF={p6:['1. SIP','2. TDP','3. Curriculum','4. Civics','5. ELMAP','6. ICT'],club:['Science & Tech','Civics & Ethics','Health & Env','Sport & Art'],comm:['Exam Committee','Discipline Committee','PTSA'],dept:['Natural Science','Social Science','Languages','Math & ICT'],cpd:['Annual CPD Plan','60hr Training Report'],not:['📢 Notice','📚 Lesson Plan','🗓️ Schedule']};
 let d={u:[],f:[],r:[],g:[],ros:[],hr:[],c:DEF,rh:{yr:'2019 E.C.',cls:'Grade 10',sec:'A',hr:''},gh:{t:'',s:'Math',c:'Grade 10',sec:'A',fw:40,ass:[{n:'Quiz',w:10},{n:'Assign',w:20},{n:'Mid',w:30}]}};
-window.cur=JSON.parse(sessionStorage.getItem('hg_cur')||'null');window.tab='ros';window.ct='club';window.editRosIdx=-1;
+Object.defineProperties(window,{cur:{get:()=>cur,set:v=>cur=v},tab:{get:()=>tab,set:v=>tab=v},ct:{get:()=>ct,set:v=>ct=v},editRosIdx:{get:()=>editRosIdx,set:v=>editRosIdx=v}});let cur=JSON.parse(sessionStorage.getItem('hg_cur')||'null'),tab='ros',ct='club',editRosIdx=-1;
 onSnapshot(docRef,(snap)=>{if(snap.exists()){d={...d,...snap.data()};if(!d.c)d.c=DEF;}draw();},(err)=>{document.getElementById('app').innerHTML='<div class="box" style="color:red">ስህተት፦ '+err.message+'</div>';});
 window.save=async()=>{try{await setDoc(docRef,d);}catch(e){alert("ስህተት፦ "+e.message);}};
 window.draw=()=>{
