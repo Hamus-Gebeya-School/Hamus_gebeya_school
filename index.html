@@ -142,7 +142,8 @@ window.draw=()=>{
     let rList=d.r.filter(x=>x.tab===tab&&(isA||x.u===cur.u)),rUsers=[...new Set(rList.map(x=>x.who))];
     if(isA&&rUsers.length){if(!selU||!rUsers.includes(selU))selU='ALL';let bar=document.createElement('div');bar.className='box no-p';bar.innerHTML='<b>👤 ሪፖርት አድራጊ ይምረጡ (ለማየት እና ፕሪንት ለማድረግ)፦</b><select onchange="selU=this.value;draw()"><option value="ALL">ሁሉም ('+rList.length+')</option>'+rUsers.map(u=>'<option '+(selU===u?'selected':'')+'>'+u+'</option>').join('')+'</select>';el.insertBefore(bar,el.children[2]);}
     el.querySelectorAll('.box').forEach(b=>{if(!b.classList.contains('no-p')&&b.querySelector('h4')){let t=b.querySelector('h4').innerText,x=rList.find(r=>r.t===t&&b.innerText.includes(r.who));if(x){let ri=d.r.indexOf(x);if(isA&&selU&&selU!=='ALL'&&x.who!==selU)b.classList.add('no-p'),b.style.display='none';b.insertAdjacentHTML('afterbegin','<div class="hdr" style="margin-bottom:6px"><b>HAMUS GEBEYA SECONDARY SCHOOL - REPORT</b><br>Submitted By: <b>'+x.who+'</b> ('+x.pos+') | Section: '+x.sc+'</div><div class="no-p"><button class="r" onclick="delR('+ri+')">X</button><button class="r" style="background:#2980b9;margin-right:4px" onclick="edR('+ri+')">✏️</button></div>');}}});
-  }            
+  }
+};
 </script>
 </body>
 </html>
